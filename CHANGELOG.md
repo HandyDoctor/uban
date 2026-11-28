@@ -2,6 +2,37 @@
 
 All notable changes to **uban** are documented in this file.
 
+## [1.1.5] - 2026-11-28
+
+### Added
+- **Prefix-Bounded Log Exclusion (`ignore_string` & `ignore_max_len`):**
+  - Added jail-level `ignore_string` (comma-separated list of substrings) to skip known harmless requests (e.g., `"GET /favicon.ico"`, `"GET /.well-known/apple-touch-icon.png"`) before `match_string` evaluation so benign 404/403 hits do not trigger false-positive bans.
+  - Added `ignore_max_len` to cap `ignore_string` scanning to the first *N* bytes of each log line (preventing attackers from spoofing ignored substrings inside query strings or `User-Agent` headers).
+- **Fail-Fast CLI Target Validation (`status` & `flush`):**
+  - `uban status` and `uban flush` now validate `-a <app_name>` and `<jail_name>` against `/etc/uban/uban.conf` before printing output headers or queuing IPC commands, aborting immediately with a clear error message on unknown or misspelled targets.
+
+### Changed
+- **Per-Jail Flush Audit Logging:**
+  - Updated daemon `FLUSH` logging to record the specific jail name when flushing an individual jail and use accurate singular/plural grammar (`jail` vs. `jails`) across global flushes.
+
+### Fixed
+- **App-Level Flush (`uban flush -a <app_name>`):**
+  - Restored `-a <app_name>` filtering in `uban flush` (which was inadvertently dropped during the v1.1 SQLite IPC migration), queueing `FLUSH` commands across all configured jails belonging to the specified application.
+
+---
+
+### Upgrading to v1.1.5 from v1.1 or v1.0
+#### 1. Add ignore_string to Relevant Jails (Optional)
+In /etc/uban/uban.conf, add ignore_string and ignore_max_len to web jails (such as [nginx-403_404]) to exclude routine browser asset requests while keeping the prefix scan window tight:
+ ```ini
+ # Optional: Skip common harmless 404s (e.g., browsers auto-requesting /favicon.ico)
+ignore_string = "GET /favicon.ico", "GET /.well-known/apple-touch-icon.png"
+# Cap ignore_string scanning to the first N bytes of the log line to prevent query/header spoofing
+# Set to ~60 + length_of_longest_ignore_string
+ignore_max_len = 100
+```
+ #### 2. Follow the procedure of "Upgrading from v1.0 to v1.1" below
+
 ## [1.1.0] - 2026-11-19
 
 ### Added

@@ -244,6 +244,26 @@ int load_config(const char *filepath, Config *config) {
                     }
                     token = strtok(NULL, ",");
                 }
+            } else if (strcmp(key, "ignore_string") == 0) {
+                char *token = strtok(val, ",");
+                while (token && current_jail->ignore_count < MAX_MATCH_PATTERNS) {
+                    char *t = trim(token); // Trim outer spaces first
+
+                    // Strip outer double quotes if present
+                    if (t[0] == '"') t++;
+                    size_t t_len = strlen(t);
+                    if (t_len > 0 && t[t_len - 1] == '"') {
+                        t[t_len - 1] = '\0';
+                    }
+
+                    char *clean = trim(t); // Trim any remaining padding inside quotes
+                    if (strlen(clean) > 6) {
+                        safe_strncpy(current_jail->ignore_strings[current_jail->ignore_count++], clean, MAX_MATCH_LEN);
+                    }
+                    token = strtok(NULL, ",");
+                }
+            } else if (strcmp(key, "ignore_max_len") == 0) {
+                current_jail->ignore_max_len = atoi(strip_quotes(val));
             }
         }
     }

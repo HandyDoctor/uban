@@ -144,10 +144,20 @@ static void execute_cmd_flush(const Config *config, const char *target_jail, con
     clear_active_bans_ram();
     sync_ram_stats_file(config);
 
-    if (reset_db) {
-        log_msg("INFO", "[FLUSH] Cleared firewall sets and WIPED persistent database state across %d jails.", cleared);
+    if (target_jail && strlen(target_jail) > 0) {
+        if (reset_db) {
+            log_msg("INFO", "[FLUSH] Cleared firewall set and WIPED persistent database state for jail [%s].", target_jail);
+        } else {
+            log_msg("INFO", "[FLUSH] Cleared firewall set for jail [%s] (history database preserved).", target_jail);
+        }
     } else {
-        log_msg("INFO", "[FLUSH] Cleared firewall sets across %d jails (history database preserved).", cleared);
+        if (reset_db) {
+            log_msg("INFO", "[FLUSH] Cleared firewall sets and WIPED persistent database state across %d %s.",
+                    cleared, cleared == 1 ? "jail" : "jails");
+        } else {
+            log_msg("INFO", "[FLUSH] Cleared firewall sets across %d %s (history database preserved).",
+                    cleared, cleared == 1 ? "jail" : "jails");
+        }
     }
 }
 

@@ -115,6 +115,25 @@ int handle_cli_status(const Config *config, int argc, char **argv) {
             safe_strncpy(target_jail, argv[i], MAX_NAME_LEN);
         }
     }
+	
+	if (strlen(target_jail) > 0 && !find_jail_by_name(config, target_jail)) {
+        fprintf(stderr, "Error: Jail [%s] not found in configuration. Please check spelling.\n", target_jail);
+        return -1;
+    }
+
+    if (strlen(target_app) > 0) {
+        bool app_found = false;
+        for (int i = 0; i < config->jail_count; i++) {
+            if (strcmp(config->jails[i].app_name, target_app) == 0) {
+                app_found = true;
+                break;
+            }
+        }
+        if (!app_found) {
+            fprintf(stderr, "Error: App [%s] not found in configuration. Please check spelling.\n", target_app);
+            return -1;
+        }
+    }
 
     // Open read view of the SQLite state
     uban_db_init(config);
@@ -278,33 +297,78 @@ int handle_cli_unban(const Config *config, int argc, char **argv) {
 }
 
 int handle_cli_flush(const Config *config, int argc, char **argv) {
-	
-	if (uban_daemon_status()) {
-		fprintf(stderr, "Error: uban daemon is not running. Commands cannot be queued while offline.\n");
-		return -1;
-	}
-	
-    (void)config;
+
+    if (uban_daemon_status()) {
+        fprintf(stderr, "Error: uban daemon is not running. Commands cannot be queued while offline.\n");
+        return -1;
+    }
+
     bool reset_db = false;
+    char target_app[MAX_NAME_LEN] = "";
     char target_jail[MAX_NAME_LEN] = "";
 
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--reset") == 0) {
+        if (strcmp(argv[i], "-c") == 0 && (i + 1) < argc) {
+            i++;
+        } else if (strcmp(argv[i], "--reset") == 0) {
             reset_db = true;
+        } else if (strcmp(argv[i], "-a") == 0 && (i + 1) < argc) {
+            safe_strncpy(target_app, argv[++i], MAX_NAME_LEN);
         } else if (strcmp(argv[i], "flush") != 0 && strcmp(argv[i], "--flush") != 0) {
             safe_strncpy(target_jail, argv[i], MAX_NAME_LEN);
+        }
+    }
+
+    if (strlen(target_jail) > 0 && !find_jail_by_name(config, target_jail)) {
+        fprintf(stderr, "Error: Jail [%s] not found in configuration. Please check spelling.\n", target_jail);
+        return -1;
+    }
+
+    if (strlen(target_app) > 0) {
+        bool app_found = false;
+        for (int i = 0; i < config->jail_count; i++) {
+            if (strcmp(config->jails[i].app_name, target_app) == 0) {
+                app_found = true;
+                break;
+            }
+        }
+        if (!app_found) {
+            fprintf(stderr, "Error: App [%s] not found in configuration. Please check spelling.\n", target_app);
+            return -1;
         }
     }
 
     char cmd[256];
     if (strlen(target_jail) > 0) {
         snprintf(cmd, sizeof(cmd), "FLUSH %s %s", target_jail, reset_db ? "RESET" : "");
-    } else {
-        snprintf(cmd, sizeof(cmd), "FLUSH %s", reset_db ? "RESET" : "");
+        if (send_cli_command(cmd) == 0) {
+            printf("Flush request queued for jail [%s]%s.\n",
+                   target_jail, reset_db ? " (with database reset)" : "");
+            return 0;
+        }
+        return -1;
     }
 
+    if (strlen(target_app) > 0) {
+        int queued = 0;
+        for (int i = 0; i < config->jail_count; i++) {
+            const Jail *j = &config->jails[i];
+            if (strcmp(j->app_name, target_app) != 0) continue;
+
+            snprintf(cmd, sizeof(cmd), "FLUSH %s %s", j->name, reset_db ? "RESET" : "");
+            if (send_cli_command(cmd) == 0) {
+                queued++;
+            }
+        }
+        printf("Flush request queued across %d jail(s) for app [%s]%s.\n",
+               queued, target_app, reset_db ? " (with database reset)" : "");
+        return (queued > 0) ? 0 : -1;
+    }
+
+    snprintf(cmd, sizeof(cmd), "FLUSH %s", reset_db ? "RESET" : "");
     if (send_cli_command(cmd) == 0) {
-        printf("Flush request queued%s.\n", reset_db ? " (with database reset)" : "");
+        printf("Flush request queued across all jails%s.\n",
+               reset_db ? " (with database reset)" : "");
         return 0;
     }
     return -1;

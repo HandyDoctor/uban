@@ -101,6 +101,22 @@ static bool extract_ip_at_pos(Token *tokens, int token_count, int ip_pos, char *
 }
 
 bool parse_log_line(const char *line, const Jail *jail, char *extracted_ip) {
+	if (jail->ignore_count > 0) {
+		const char *scan_target = line;
+		char prefix_buf[MAX_LINE_LEN];
+
+		if (jail->ignore_max_len > 0 && jail->ignore_max_len < MAX_LINE_LEN) {
+			safe_strncpy(prefix_buf, line, (size_t)jail->ignore_max_len + 1);
+			scan_target = prefix_buf;
+		}
+
+		for (int i = 0; i < jail->ignore_count; i++) {
+			if (strcasestr(scan_target, jail->ignore_strings[i]) != NULL) {
+				return false;
+			}
+		}
+	}
+
     if (!line || strlen(line) == 0 || !jail || jail->match_count == 0) return false;
 
     bool pattern_matched = false;

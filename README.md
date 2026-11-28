@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20(nftables)-orange.svg)](https://netfilter.org/projects/nftables/)
 
-> **What's New in v1.1:** Embedded ACID SQLite persistence (zero external service), on-demand `nftables` snapshots (`save_to_snapshot` / `restore_from_snapshot`), IPC daemon liveness guards, and fixed CIDR subnet whitelisting. Upgrading from v1.0? See [CHANGELOG.md](CHANGELOG.md).
+> **What's New in v1.1.5:** Prefix-bounded log exclusion (`ignore_string` & `ignore_max_len`) to prevent benign 404/403 false positives without query/header spoofing, fail-fast target validation for `status` and `flush`, and restored `uban flush -a <app_name>`. Upgrading from v1.1 or v1.0? See [CHANGELOG.md](CHANGELOG.md).
 
 **uban** (Universal Ban) is an open-source, ultra-lightweight, high-performance security daemon written in pure C99. It performs real-time log analysis and automatically enforces kernel-level IP bans using native `nftables` sets.
 
@@ -123,6 +123,10 @@ Measured on Linux (Kernel 6.x) monitoring active web server logs under a 10,000 
 
     # Flush all active kernel bans (requires active daemon; preserves offender escalation history)
     uban flush
+    
+    # Flush active kernel bans for a specific application or jail
+    uban flush -a nginx
+    uban flush nginx-403_404
 
     # Full state reset (flushes kernel bans AND wipes historical SQLite records)
     uban flush --reset
@@ -182,6 +186,8 @@ For complete technical details, hardened Nginx/Apache log schemas, and full jail
     ip_pos = 1
     match_pos = 2
     match_string = "403", "404"
+    ignore_string = "GET /favicon.ico", "GET /.well-known/apple-touch-icon.png"
+    ignore_max_len = 100
     max_retry = 10
     find_time = 5m
     ban_time = 1h

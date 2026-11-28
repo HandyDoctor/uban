@@ -21,7 +21,7 @@
 #include <stdbool.h>
 #include <sqlite3.h>
 
-#define UBAN_VERSION "1.1.0"
+#define UBAN_VERSION "1.1.5"
 
 #define UBAN_RUN_DIR    "/run/uban"
 #define UBAN_STAT_FILE  "/run/uban/uban.stat"
@@ -105,6 +105,9 @@ typedef struct {
     int match_pos;      // Used for short patterns <= 5 chars
     char match_strings[MAX_MATCH_PATTERNS][MAX_MATCH_LEN];
     int match_count;
+    char ignore_strings[MAX_MATCH_PATTERNS][MAX_MATCH_LEN];
+    int ignore_count;
+    int ignore_max_len;
     bool enabled;
 } Jail;
 
