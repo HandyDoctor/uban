@@ -4,6 +4,7 @@ uban
 # Object files and build output
 obj/
 *.o
+*.d
 
 # Temporary or state files generated during local testing
 bans.state

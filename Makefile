@@ -6,6 +6,7 @@ SQLITE_FLAGS = -DSQLITE_THREADSAFE=1 \
                -DSQLITE_DQS=0
 
 CFLAGS ?= -O3 -Wall -Wextra -Wno-unused-result -std=c99 -D_POSIX_C_SOURCE=200809L -Iinclude $(SQLITE_FLAGS)
+CFLAGS += -MMD -MP
 LDFLAGS ?= -lpthread -ldl -lm
 
 TARGET = uban
@@ -16,6 +17,7 @@ SCRIPTS_DIR = scripts
 
 SRCS = $(wildcard $(SRC_DIR)/*.c)
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
+DEPS = $(OBJS:.o=.d)
 
 PREFIX ?= /usr/local
 BINDIR = $(PREFIX)/bin
@@ -36,6 +38,8 @@ $(TARGET): $(OBJS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+-include $(DEPS)
 
 $(OBJ_DIR):
 	mkdir -p $(OBJ_DIR)
